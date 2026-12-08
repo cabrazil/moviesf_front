@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MovieLiveSearch } from '../components/blog/MovieLiveSearch';
 import logoBlog from '../assets/logo_header.png';
 import '../styles/app/HubLanding.css';
 
@@ -12,16 +11,51 @@ interface DeepLinkMovie {
   thumbnail?: string;
 }
 
+interface InstagramMovie {
+  id: string;
+  title: string;
+  year?: number;
+  slug: string;
+  thumbnail?: string;
+}
+
 const HubLanding = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const filmSlug = searchParams.get('filme');
 
   const [deepLinkMovie, setDeepLinkMovie] = useState<DeepLinkMovie | null>(null);
+  const [recentMovies, setRecentMovies] = useState<InstagramMovie[]>([]);
+  const [loadingRecent, setLoadingRecent] = useState(true);
 
   // Definir título da página
   useEffect(() => {
     document.title = "VibesFilm | Cada emoção tem um filme";
+  }, []);
+
+  // Buscar últimos 5 filmes publicados no Instagram (mais novo -> mais antigo)
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE_URL}/api/movies/instagram-recent?limit=5`)
+      .then(res => {
+        if (!res.ok) throw new Error('Erro ao carregar filmes recentes');
+        return res.json();
+      })
+      .then(data => {
+        if (active && Array.isArray(data?.movies)) {
+          setRecentMovies(data.movies);
+        }
+      })
+      .catch(() => {
+        if (active) setRecentMovies([]);
+      })
+      .finally(() => {
+        if (active) setLoadingRecent(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Deep link: resolve movie title from slug
@@ -82,25 +116,57 @@ const HubLanding = () => {
         </a>
       )}
 
-      {/* ─── Conteúdo Principal (Foco Duplo: Busca + App) ─── */}
+      {/* ─── Conteúdo Principal (Últimos do Instagram + App) ─── */}
       <main className="hub-cards">
-        {/* 1. AÇÃO PRIMÁRIA: Busca de Filme Sempre Aberta */}
-        <section className="hub-card hub-card--search-hero">
-          <div className="hub-search-header">
-            <span className="hub-card-emoji">🔎</span>
-            <div className="hub-card-text">
-              <h1 className="hub-card-title">Buscar Filme</h1>
-              <p className="hub-card-subtitle">
-                Veja mais detalhes do filme e descubra onde assistir
-              </p>
+        {/* 1. AÇÃO PRIMÁRIA: Últimos 5 filmes publicados no Instagram */}
+        <section className="hub-card hub-card--instagram-grid">
+          <div className="hub-instagram-header">
+            <h1 className="hub-card-title">Últimos filmes do Instagram</h1>
+            <p className="hub-card-subtitle">
+              Toque na capa para ver onde assistir e o clima do filme
+            </p>
+          </div>
+
+          {loadingRecent ? (
+            <div className="hub-posters-grid" aria-busy="true">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div key={idx} className="hub-poster-skeleton" />
+              ))}
             </div>
-          </div>
-          <div className="hub-search-container">
-            <MovieLiveSearch
-              isMobile
-              placeholder="Pesquise pelo nome do filme..."
-            />
-          </div>
+          ) : recentMovies.length > 0 ? (
+            <div className="hub-posters-grid">
+              {recentMovies.map((movie) => (
+                <a
+                  key={movie.id}
+                  href={`/filme/${movie.slug}`}
+                  className="hub-poster-item"
+                  title={`${movie.title}${movie.year ? ` (${movie.year})` : ''}`}
+                  aria-label={`Abrir ${movie.title}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(`/filme/${movie.slug}`);
+                  }}
+                >
+                  {movie.thumbnail ? (
+                    <img
+                      src={movie.thumbnail}
+                      alt={movie.title}
+                      className="hub-poster-img"
+                      loading="eager"
+                    />
+                  ) : (
+                    <div className="hub-poster-fallback">
+                      <span>{movie.title}</span>
+                    </div>
+                  )}
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p className="hub-instagram-empty">
+              Em breve os filmes publicados no Instagram aparecerão aqui.
+            </p>
+          )}
         </section>
 
         {/* 2. AÇÃO SECUNDÁRIA: Download do App Mobile */}
