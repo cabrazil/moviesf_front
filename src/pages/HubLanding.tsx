@@ -121,7 +121,7 @@ const HubLanding = () => {
         {/* 1. AÇÃO PRIMÁRIA: Últimos 5 filmes publicados no Instagram */}
         <section className="hub-card hub-card--instagram-grid">
           <div className="hub-instagram-header">
-            <h1 className="hub-card-title">Últimos filmes do Instagram</h1>
+            <h1 className="hub-card-title">Últimos filmes indicados</h1>
             <p className="hub-card-subtitle">
               Toque na capa para ver onde assistir e o clima do filme
             </p>
